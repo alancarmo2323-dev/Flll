@@ -1,0 +1,300 @@
+-- SCRIPT MOBILE - DELTA - OTIMIZADO
+if not game:IsLoaded() then game.Loaded:Wait() end
+local P = game:GetService("Players")
+local RS = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local LP = P.LocalPlayer
+local Cam = workspace.CurrentCamera
+
+local cfg = {esp=false, aim=false, fly=false, speed=false, spdVal=50, infJump=false, god=false, noclip=false, aimFov=150, flySpd=50}
+
+-- UI Setup
+local parent = pcall(function() return gethui() end) and gethui() or game:GetService("CoreGui")
+if parent:FindFirstChild("DeltaMenu") then parent.DeltaMenu:Destroy() end
+
+local gui = Instance.new("ScreenGui", parent)
+gui.Name = "DeltaMenu"
+gui.ResetOnSpawn = false
+
+-- ==================== BOTÃO FLUTUANTE "FLEX" ====================
+local openBtn = Instance.new("TextButton", gui)
+openBtn.Size = UDim2.new(0, 60, 0, 60)
+openBtn.Position = UDim2.new(0, 20, 0.5, -30) -- Fica na lateral esquerda
+openBtn.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+openBtn.Text = "Flex"
+openBtn.TextColor3 = Color3.new(1,1,1)
+openBtn.Font = Enum.Font.GothamBold
+openBtn.TextSize = 14
+openBtn.Active = true
+openBtn.Draggable = true -- Você pode arrastar para onde quiser
+
+local corner = Instance.new("UICorner", openBtn)
+corner.CornerRadius = UDim.new(1, 0) -- Deixa redondo
+
+-- ==================== MENU PRINCIPAL ====================
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.new(0, 260, 0, 350) -- Menor para caber no celular
+main.Position = UDim2.new(0.5, -130, 0.5, -175)
+main.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+main.Active = true
+main.Draggable = true
+main.Visible = false -- Começa escondido
+
+local title = Instance.new("TextLabel", main)
+title.Size = UDim2.new(1, 0, 0, 30)
+title.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+title.Text = "MENU FLEX"
+title.TextColor3 = Color3.new(1,1,1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 14
+
+-- Abrir/Fechar Menu
+openBtn.MouseButton1Click:Connect(function()
+    main.Visible = not main.Visible
+end)
+
+local scroll = Instance.new("ScrollingFrame", main)
+scroll.Size = UDim2.new(1, -10, 1, -40)
+scroll.Position = UDim2.new(0, 5, 0, 35)
+scroll.BackgroundTransparency = 1
+scroll.ScrollBarThickness = 4
+
+local layout = Instance.new("UIListLayout", scroll)
+layout.Padding = UDim.new(0, 4)
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+
+-- Funções de UI Rápidas
+local function addBtn(txt, func)
+    local b = Instance.new("TextButton", scroll)
+    b.Size = UDim2.new(1, 0, 0, 30)
+    b.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+    b.Text = txt
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Font = Enum.Font.Gotham
+    b.TextSize = 12
+    b.MouseButton1Click:Connect(func)
+end
+
+local function addTog(txt, key)
+    local b = Instance.new("TextButton", scroll)
+    b.Size = UDim2.new(1, 0, 0, 30)
+    b.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+    b.Text = txt .. " [OFF]"
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Font = Enum.Font.Gotham
+    b.TextSize = 12
+    b.MouseButton1Click:Connect(function()
+        cfg[key] = not cfg[key]
+        b.Text = txt .. " [" .. (cfg[key] and "ON" or "OFF") .. "]"
+        b.BackgroundColor3 = cfg[key] and Color3.fromRGB(0, 150, 0) or Color3.fromRGB(50, 50, 60)
+    end)
+end
+
+local function addSlider(txt, key, min, max, def)
+    local f = Instance.new("Frame", scroll)
+    f.Size = UDim2.new(1, 0, 0, 40)
+    f.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+    
+    local l = Instance.new("TextLabel", f)
+    l.Size = UDim2.new(1, 0, 0, 20)
+    l.BackgroundTransparency = 1
+    l.Text = txt .. ": " .. def
+    l.TextColor3 = Color3.new(1,1,1)
+    l.Font = Enum.Font.Gotham
+    l.TextSize = 11
+    
+    local bar = Instance.new("Frame", f)
+    bar.Size = UDim2.new(1, -20, 0, 10) -- Barra mais grossa para dedo
+    bar.Position = UDim2.new(0, 10, 0, 25)
+    bar.BackgroundColor3 = Color3.fromRGB(70,70,80)
+    
+    local fill = Instance.new("Frame", bar)
+    fill.Size = UDim2.new((def-min)/(max-min), 0, 1, 0)
+    fill.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+    
+    local drag = false
+    bar.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag = true end end)
+    UIS.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag = false end end)
+    UIS.InputChanged:Connect(function(i)
+        if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+            local p = math.clamp((i.Position.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+            fill.Size = UDim2.new(p, 0, 1, 0)
+            cfg[key] = math.floor(min + (max-min)*p)
+            l.Text = txt .. ": " .. cfg[key]
+        end
+    end)
+end
+
+-- Adicionando Menus
+addTog("Speed Hack", "speed")
+addSlider("Velocidade", "spdVal", 16, 200, 50)
+addTog("Infinite Jump", "infJump")
+addTog("Fly Mobile", "fly")
+addSlider("Fly Speed", "flySpd", 10, 200, 50)
+addTog("God Mode", "god")
+addTog("Noclip", "noclip")
+addTog("ESP Jogadores", "esp")
+addTog("Aimbot (Toque na Tela)", "aim")
+addSlider("Aimbot FOV", "aimFov", 50, 500, 150)
+
+addBtn("Teleportar para Jogador Mais Próximo", function()
+    local dist, target = math.huge, nil
+    for _, p in pairs(P:GetPlayers()) do
+        if p ~= LP and p.Character and p.Character:FindFirstChild("HumanoidRootPart") and LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") then
+            local d = (LP.Character.HumanoidRootPart.Position - p.Character.HumanoidRootPart.Position).Magnitude
+            if d < dist then dist, target = d, p end
+        end
+    end
+    if target then LP.Character.HumanoidRootPart.CFrame = target.Character.HumanoidRootPart.CFrame * CFrame.new(0,0,3) end
+end)
+
+addBtn("Resetar Personagem", function() if LP.Character then LP.Character:BreakJoints() end end)
+
+-- ==================== CONTROLES DO FLY (MOBILE) ====================
+local flyControls = Instance.new("Frame", gui)
+flyControls.Size = UDim2.new(0, 150, 0, 150)
+flyControls.Position = UDim2.new(1, -170, 1, -170) -- Canto inferior direito
+flyControls.BackgroundTransparency = 1
+flyControls.Visible = false -- Só aparece quando o fly tá ligado
+
+-- Botões de direção para voar
+local btnCima = Instance.new("TextButton", flyControls)
+btnCima.Size = UDim2.new(0, 45, 0, 45)
+btnCima.Position = UDim2.new(0.5, -22.5, 0, 0)
+btnCima.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+btnCima.Text = "⬆️"; btnCima.TextSize = 24
+local c1 = Instance.new("UICorner", btnCima); c1.CornerRadius = UDim.new(1,0)
+
+local btnBaixo = Instance.new("TextButton", flyControls)
+btnBaixo.Size = UDim2.new(0, 45, 0, 45)
+btnBaixo.Position = UDim2.new(0.5, -22.5, 1, -45)
+btnBaixo.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+btnBaixo.Text = "⬇️"; btnBaixo.TextSize = 24
+local c2 = Instance.new("UICorner", btnBaixo); c2.CornerRadius = UDim.new(1,0)
+
+local btnEsq = Instance.new("TextButton", flyControls)
+btnEsq.Size = UDim2.new(0, 45, 0, 45)
+btnEsq.Position = UDim2.new(0, 0, 0.5, -22.5)
+btnEsq.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+btnEsq.Text = "⬅️"; btnEsq.TextSize = 24
+local c3 = Instance.new("UICorner", btnEsq); c3.CornerRadius = UDim.new(1,0)
+
+local btnDir = Instance.new("TextButton", flyControls)
+btnDir.Size = UDim2.new(0, 45, 0, 45)
+btnDir.Position = UDim2.new(1, -45, 0.5, -22.5)
+btnDir.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+btnDir.Text = "➡️"; btnDir.TextSize = 24
+local c4 = Instance.new("UICorner", btnDir); c4.CornerRadius = UDim.new(1,0)
+
+-- Lógica para segurar os botões no mobile
+local moveInput = {F=false, B=false, L=false, R=false, U=false, D=false}
+
+local function setupHold(btn, key)
+    btn.MouseButton1Down:Connect(function() moveInput[key] = true end)
+    btn.MouseButton1Up:Connect(function() moveInput[key] = false end)
+    -- Para quando o dedo escorregar do botão
+    btn.MouseLeave:Connect(function() moveInput[key] = false end)
+end
+
+setupHold(btnCima, "U"); setupHold(btnBaixo, "D")
+setupHold(btnEsq, "L"); setupHold(btnDir, "R")
+
+-- ==================== LOOPS OTIMIZADOS ====================
+RS.Heartbeat:Connect(function()
+    if LP.Character then
+        local hum = LP.Character:FindFirstChild("Humanoid")
+        if hum then
+            if cfg.speed then hum.WalkSpeed = cfg.spdVal end
+            if cfg.god then hum.MaxHealth = math.huge; hum.Health = math.huge end
+        end
+        if cfg.noclip then
+            for _, v in pairs(LP.Character:GetDescendants()) do
+                if v:IsA("BasePart") then v.CanCollide = false end
+            end
+        end
+    end
+end)
+
+-- Fly Lógica Mobile
+RS.RenderStepped:Connect(function()
+    flyControls.Visible = cfg.fly -- Mostra os botões só se o fly tiver ligado
+    
+    if cfg.fly and LP.Character then
+        local hrp = LP.Character:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            local bv = hrp:FindFirstChild("FlyBV") or Instance.new("BodyVelocity", hrp)
+            bv.Name = "FlyBV"; bv.MaxForce = Vector3.new(1e5,1e5,1e5)
+            
+            local dir = Vector3.zero
+            -- Movimento baseado nos botões na tela
+            if moveInput.F then dir += Cam.CFrame.LookVector end
+            if moveInput.B then dir -= Cam.CFrame.LookVector end
+            if moveInput.L then dir -= Cam.CFrame.RightVector end
+            if moveInput.R then dir += Cam.CFrame.RightVector end
+            if moveInput.U then dir += Vector3.new(0,1,0) end
+            if moveInput.D then dir -= Vector3.new(0,1,0) end
+            
+            bv.Velocity = dir * cfg.flySpd
+        end
+    end
+end)
+
+-- Infinite Jump
+UIS.JumpRequest:Connect(function()
+    if cfg.infJump and LP.Character and LP.Character:FindFirstChild("Humanoid") then
+        LP.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)
+
+-- ESP Simples
+RS.RenderStepped:Connect(function()
+    for _, p in pairs(P:GetPlayers()) do
+        if p ~= LP and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            local bb = p.Character:FindFirstChild("ESP")
+            if cfg.esp then
+                if not bb then
+                    bb = Instance.new("BillboardGui", p.Character)
+                    bb.Name = "ESP"; bb.Size = UDim2.new(0,100,0,30); bb.AlwaysOnTop = true
+                    local t = Instance.new("TextLabel", bb)
+                    t.Size = UDim2.new(1,0,1,0); t.BackgroundTransparency = 1
+                    t.Text = p.Name; t.TextColor3 = Color3.new(1,0,0); t.TextStrokeTransparency = 0
+                end
+                bb.Enabled = true
+                bb.StudsOffset = Vector3.new(0, 3, 0)
+            elseif bb then
+                bb.Enabled = false
+            end
+        end
+    end
+end)
+
+-- Aimbot Adaptado para Mobile
+local aiming = false
+UIS.InputBegan:Connect(function(i, gp) 
+    if gp then return end
+    -- No mobile, tocar e segurar na tela ativa o aimbot
+    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton2 then 
+        aiming = true 
+    end 
+end)
+UIS.InputEnded:Connect(function(i) 
+    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton2 then 
+        aiming = false 
+    end 
+end)
+
+RS.RenderStepped:Connect(function()
+    if cfg.aim and aiming then
+        local closest, shortest = nil, cfg.aimFov
+        for _, p in pairs(P:GetPlayers()) do
+            if p ~= LP and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                local pos, onScreen = Cam:WorldToViewportPoint(p.Character.HumanoidRootPart.Position)
+                if onScreen then
+                    local dist = (Vector2.new(pos.X, pos.Y) - Vector2.new(Cam.ViewportSize.X/2, Cam.ViewportSize.Y/2)).Magnitude
+                    if dist < shortest then shortest, closest = dist, p.Character.HumanoidRootPart end
+                end
+            end
+        end
+        if closest then Cam.CFrame = Cam.CFrame:Lerp(CFrame.new(Cam.CFrame.Position, closest.Position), 0.2) end
+    end
+end)
